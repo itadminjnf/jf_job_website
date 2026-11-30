@@ -379,7 +379,25 @@ export function mapOtysVacancyToJob(raw: any): Job {
   const cleanRawSlug = typeof raw.slug === 'string' ? raw.slug.replace(/^\/+/, '').trim() : '';
   const cleanCustomSlug = typeof raw.customSlug === 'string' ? raw.customSlug.replace(/^\/+/, '').trim() : '';
   const titleSlug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-  const slug = cleanRawSlug || cleanCustomSlug || titleSlug || id;
+
+  // Strip trailing OTYS unique ID/hash (e.g. -aubww4rabxk8o1wt) to produce clean slugs
+  let cleanedSlug = cleanRawSlug || cleanCustomSlug || '';
+  if (cleanedSlug) {
+    const normalizedId = id.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (id && cleanedSlug.toLowerCase().endsWith(`-${id.toLowerCase()}`)) {
+      cleanedSlug = cleanedSlug.slice(0, -(id.length + 1));
+    } else if (normalizedId && cleanedSlug.toLowerCase().replace(/[^a-z0-9]/g, '').endsWith(normalizedId)) {
+      const idPrefix = normalizedId.slice(0, 6);
+      const idIdx = cleanedSlug.toLowerCase().lastIndexOf(idPrefix);
+      if (idIdx > 0 && cleanedSlug[idIdx - 1] === '-') {
+        cleanedSlug = cleanedSlug.slice(0, idIdx - 1);
+      }
+    } else {
+      cleanedSlug = cleanedSlug.replace(/-(?=.*[0-9])(?=.*[a-z])[a-z0-9]{8,}$/i, '');
+    }
+  }
+
+  const slug = (cleanedSlug && cleanedSlug !== id) ? cleanedSlug : (titleSlug || id);
   const company = String(raw.company || raw.relation?.name || 'Jackson & Frank');
   const rawLoc = String(raw.location || raw.city || '').trim();
   let city = '';
@@ -728,33 +746,40 @@ export async function getVacanciesCount(): Promise<number> {
 export async function getJobBySlug(slug: string): Promise<Job | undefined> {
   const fallback = featuredJobs.find((job) => job.slug === slug || job.id === slug);
 
-  // 1. Try bySlug endpoint
+  // 1. Search in latest collection (matches clean slug and fetches full details by real vacancy ID)
+  try {
+    const all = await getAllJobs({ itemsPerPage: 100 });
+    const match = all.find((j) => j.slug === slug || j.id === String(slug));
+    if (match && match.id) {
+      const fullJob = await getJobById(match.id);
+      if (fullJob) {
+        fullJob.slug = match.slug;
+        return fullJob;
+      }
+      return match;
+    }
+  } catch {
+    // fallback to direct API endpoints
+  }
+
+  // 2. Try bySlug endpoint (in case raw OTYS slug with hash was passed)
   try {
     const rawData = await apiRequest<any>(
       API_ENDPOINTS.vacancies.bySlug(slug),
-      { method: 'GET', next: { tags: ['vacancies', `vacancy-${slug}`] } }
+      { method: 'GET', cache: 'force-cache', next: { tags: ['vacancies', `vacancy-${slug}`] } }
     );
     if (rawData && !rawData.status) return mapOtysVacancyToJob(rawData);
   } catch {
     // ignore and try by ID
   }
 
-  // 2. Try byId endpoint (for vacancies where slug is the id)
+  // 3. Try byId endpoint (for vacancies where slug is the id)
   try {
     const rawData = await apiRequest<any>(
       API_ENDPOINTS.vacancies.details(slug),
-      { method: 'GET', next: { tags: ['vacancies', `vacancy-${slug}`] } }
+      { method: 'GET', cache: 'force-cache', next: { tags: ['vacancies', `vacancy-${slug}`] } }
     );
     if (rawData && !rawData.status) return mapOtysVacancyToJob(rawData);
-  } catch {
-    // ignore
-  }
-
-  // 3. Fallback: Search in latest collection
-  try {
-    const all = await getAllJobs({ itemsPerPage: 50 });
-    const match = all.find((j) => j.slug === slug || j.id === slug);
-    if (match) return match;
   } catch {
     // ignore
   }
