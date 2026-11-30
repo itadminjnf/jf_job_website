@@ -69,8 +69,8 @@ export default async function VacancyDetailsPage({
     notFound();
   }
 
-  // Canonical redirect: If accessed via raw ID but vacancy has a defined slug, redirect to canonical slug URL
-  if (slug === job.id && job.slug && job.slug !== job.id) {
+  // Canonical redirect: If accessed via raw ID or old uncleaned hashed slug, redirect to clean canonical slug URL
+  if (job.slug && slug !== job.slug) {
     redirect(`/vacancies/${job.slug}`);
   }
 
