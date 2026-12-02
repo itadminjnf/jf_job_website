@@ -1,7 +1,5 @@
 import type { MetadataRoute } from 'next';
 import { getAllJobs } from '@/lib/api';
-import { blogPosts } from '@/data/blogs';
-import { newsArticles } from '@/data/news';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,25 +21,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: new Date(),
       changeFrequency: 'hourly',
       priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/job-alert`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.7,
-    },
-    {
-      url: `${baseUrl}/blog`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly',
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/news`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly',
-      priority: 0.8,
-    },
+    }
   ];
 
   // 2. Dynamic Vacancies from API
@@ -58,21 +38,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('[Sitemap] Could not fetch live jobs for sitemap:', error);
   }
 
-  // 3. Blog Posts
-  const blogRoutes: MetadataRoute.Sitemap = blogPosts.map((post) => ({
-    url: `${baseUrl}/blog/${post.slug}`,
-    lastModified: new Date(),
-    changeFrequency: 'monthly' as const,
-    priority: 0.6,
-  }));
-
-  // 4. News Articles
-  const newsRoutes: MetadataRoute.Sitemap = newsArticles.map((article) => ({
-    url: `${baseUrl}/news/${article.slug}`,
-    lastModified: new Date(),
-    changeFrequency: 'monthly' as const,
-    priority: 0.6,
-  }));
-
-  return [...staticRoutes, ...jobRoutes, ...blogRoutes, ...newsRoutes];
+  return [...staticRoutes, ...jobRoutes];
 }
