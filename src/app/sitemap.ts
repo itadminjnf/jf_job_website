@@ -6,7 +6,9 @@ import { newsArticles } from '@/data/news';
 export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = 'https://jacksonfrank.com';
+  const baseUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'https://jobs.jacksonandfrank.com'
+  ).replace(/\/+$/, '');
 
   // 1. Core Static Pages
   const staticRoutes: MetadataRoute.Sitemap = [
