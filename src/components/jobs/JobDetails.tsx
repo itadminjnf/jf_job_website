@@ -833,16 +833,13 @@ export function JobDetails({ job, similarJobs = [] }: JobDetailsProps) {
             <p className={styles.alertDesc}>
               Be the first to know about new opportunities matching your profile.
             </p>
-            <Link
-              href="/job-alert"
+            <button
+              type="button"
               className={styles.alertBtn}
-              onClick={(e) => {
-                e.preventDefault();
-                openJobAlertModal();
-              }}
+              onClick={openJobAlertModal}
             >
               Subscribe Now →
-            </Link>
+            </button>
           </div>
         </aside>
       </div>
