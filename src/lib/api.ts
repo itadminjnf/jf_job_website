@@ -14,8 +14,6 @@
 
 import { getValidToken, getAuthConfig, clearToken } from '@/lib/auth';
 import { featuredJobs } from '@/data/jobs';
-import { blogPosts } from '@/data/blogs';
-import { newsArticles } from '@/data/news';
 import { Job, EmploymentType } from '@/types/job';
 
 // ============================================================================
@@ -800,14 +798,6 @@ export async function getJobById(id: string | number): Promise<Job | undefined> 
   } catch {
     return fallback;
   }
-}
-
-export async function getBlogPostBySlug(slug: string) {
-  return blogPosts.find((post) => post.slug === slug);
-}
-
-export async function getNewsArticleBySlug(slug: string) {
-  return newsArticles.find((item) => item.slug === slug);
 }
 
 // ============================================================================
