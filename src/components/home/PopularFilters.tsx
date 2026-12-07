@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Container } from '@/components/common/Container';
+import { useVacancyFilters } from '@/context/VacancyFilterContext';
 import { filterChips } from '@/data/jobs';
 import styles from './PopularFilters.module.css';
 
@@ -21,6 +22,7 @@ export function PopularFilters({
   targetPath = '/vacancies',
 }: PopularFiltersProps = {}) {
   const router = useRouter();
+  const { setFilters, clearFilters } = useVacancyFilters();
   return (
     <div className={styles.wrapper}>
       <Container>
@@ -44,7 +46,8 @@ export function PopularFilters({
               return (
                 <Link
                   key={chip.id}
-                  href={`${targetPath}?filter=${chip.id}`}
+                  href={targetPath}
+                  onClick={() => setFilters({ filter: chip.id }, { replace: true })}
                   className={`${styles.chip} ${isActive ? styles.chipActive : ''}`}
                 >
                   {chip.label}
@@ -62,6 +65,7 @@ export function PopularFilters({
                 } else if (onSelectFilter) {
                   onSelectFilter('');
                 } else {
+                  clearFilters();
                   router.push(targetPath);
                 }
               }}

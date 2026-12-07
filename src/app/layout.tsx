@@ -3,6 +3,7 @@ import { Inter, IBM_Plex_Serif, Caveat } from 'next/font/google';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { JobAlertModalProvider } from '@/context/JobAlertModalContext';
+import { VacancyFilterProvider } from '@/context/VacancyFilterContext';
 import './globals.css';
 
 const inter = Inter({
@@ -130,9 +131,11 @@ export default function RootLayout({
       </head>
       <body>
         <JobAlertModalProvider>
-          <Header />
-          <main>{children}</main>
-          <Footer />
+          <VacancyFilterProvider>
+            <Header />
+            <main>{children}</main>
+            <Footer />
+          </VacancyFilterProvider>
         </JobAlertModalProvider>
       </body>
     </html>

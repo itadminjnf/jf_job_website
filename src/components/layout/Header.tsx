@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useJobAlertModal } from '@/context/JobAlertModalContext';
+import { useVacancyFilters } from '@/context/VacancyFilterContext';
 import { MobileMenu } from './MobileMenu';
 import styles from './Header.module.css';
 
@@ -13,6 +14,7 @@ export function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [vacanciesCount, setVacanciesCount] = useState<number | null>(6);
   const { openJobAlertModal } = useJobAlertModal();
+  const { clearFilters } = useVacancyFilters();
 
   useEffect(() => {
     let isMounted = true;
@@ -52,6 +54,7 @@ export function Header() {
         <div className={styles.right}>
           <Link
             href="/vacancies"
+            onClick={clearFilters}
             className={`${styles.navVacancies} ${pathname?.includes('/vacancies') ? styles.activeNav : ''}`}
           >
             <span>Vacancies</span>
