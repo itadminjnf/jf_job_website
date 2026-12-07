@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
 import { Container } from '@/components/common/Container';
 import { JobSearch } from '@/components/home/JobSearch';
 import { PopularFilters } from '@/components/home/PopularFilters';
@@ -9,6 +8,8 @@ import { JobGrid } from '@/components/jobs/JobGrid';
 import { JobFilters } from '@/components/jobs/JobFilters';
 import { Job } from '@/types/job';
 import { ProjectCtaSection } from '@/components/common/ProjectCtaSection';
+import { useVacancyFilters } from '@/context/VacancyFilterContext';
+import { getCategoryLabel, matchesCategory, matchesPopularChip } from '@/lib/vacancyFilters';
 import styles from './vacancies.module.css';
 
 interface VacanciesClientProps {
@@ -16,56 +17,47 @@ interface VacanciesClientProps {
 }
 
 export function VacanciesClient({ initialJobs }: VacanciesClientProps) {
-  const searchParams = useSearchParams();
-  const router = useRouter();
+  const { filters, setFilters, clearFilters } = useVacancyFilters();
 
-  const queryQ = searchParams.get('q') || '';
-  const queryLoc = searchParams.get('location') || '';
-  const queryType = searchParams.get('type') || '';
-  const queryFilter = searchParams.get('filter') || '';
+  const searchTerm = filters.keyword;
+  const selectedLocation = filters.location;
+  const selectedType = filters.jobType;
+  const activeChip = filters.filter;
+  const activeCategory = filters.category;
+  const activeCategoryLabel = getCategoryLabel(activeCategory);
 
-  const [searchTerm, setSearchTerm] = useState(queryQ);
-  const [selectedLocation, setSelectedLocation] = useState(queryLoc);
-  const [selectedType, setSelectedType] = useState(queryType);
-  const [activeChip, setActiveChip] = useState(queryFilter);
-  const [currentPage, setCurrentPage] = useState(1);
+  const filterKey = `${searchTerm}|${selectedLocation}|${selectedType}|${activeChip}|${activeCategory}`;
+  const [pagination, setPagination] = useState({ filterKey, page: 1 });
+  const currentPage = pagination.filterKey === filterKey ? pagination.page : 1;
 
   const ITEMS_PER_PAGE = 9;
 
+  // Support incoming query-string links once and normalize the browser URL to /vacancies
   useEffect(() => {
-    if (queryQ) setSearchTerm(queryQ);
-    if (queryLoc) setSelectedLocation(queryLoc);
-    if (queryType) setSelectedType(queryType);
-    if (queryFilter) setActiveChip(queryFilter);
-  }, [queryQ, queryLoc, queryType, queryFilter]);
+    if (typeof window === 'undefined' || !window.location.search) return;
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get('q') || '';
+    const location = params.get('location') || '';
+    const type = params.get('type') || '';
+    const filter = params.get('filter') || '';
+    const category = params.get('category') || '';
 
-  // Reset page to 1 whenever any filter changes
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm, selectedLocation, selectedType, activeChip]);
+    if (q || location || type || filter || category) {
+      setFilters(
+        { keyword: q, location, jobType: type, filter, category },
+        { replace: true }
+      );
+      window.history.replaceState(null, '', '/vacancies');
+    }
+  }, [setFilters]);
 
   const handleSearch = ({ keyword, location, jobType }: { keyword: string; location: string; jobType: string }) => {
     const formattedType = jobType === 'All types' ? '' : jobType;
-    setSearchTerm(keyword);
-    setSelectedLocation(location);
-    setSelectedType(formattedType);
-
-    const params = new URLSearchParams();
-    if (keyword) params.set('q', keyword);
-    if (location) params.set('location', location);
-    if (formattedType) params.set('type', formattedType);
-    if (activeChip) params.set('filter', activeChip);
-    router.replace(`/vacancies${params.toString() ? `?${params.toString()}` : ''}`, { scroll: false });
+    setFilters({ keyword, location, jobType: formattedType });
   };
 
   const handleChipSelect = (chipId: string) => {
-    setActiveChip(chipId);
-    const params = new URLSearchParams();
-    if (searchTerm) params.set('q', searchTerm);
-    if (selectedLocation) params.set('location', selectedLocation);
-    if (selectedType) params.set('type', selectedType);
-    if (chipId) params.set('filter', chipId);
-    router.replace(`/vacancies${params.toString() ? `?${params.toString()}` : ''}`, { scroll: false });
+    setFilters({ filter: chipId });
   };
 
   // Filter the live jobs using all criteria
@@ -92,46 +84,16 @@ export function VacanciesClient({ initialJobs }: VacanciesClientProps) {
         (job.description && job.description.toLowerCase().includes(q)) ||
         (Array.isArray(job.skills) && job.skills.some((s) => s.toLowerCase().includes(q)));
 
-      // 4. Popular Chip filter match
-      let matchChip = true;
-      if (activeChip) {
-        const c = activeChip.toLowerCase();
-        if (c === 'remote') {
-          matchChip = job.type.toLowerCase().includes('remote') || job.location.toLowerCase().includes('remote');
-        } else if (c === 'contract') {
-          matchChip = job.type.toLowerCase().includes('contract');
-        } else if (c === 'permanent') {
-          matchChip = job.type.toLowerCase().includes('permanent') || job.type.toLowerCase().includes('full');
-        } else if (['netherlands', 'india', 'poland', 'germany'].includes(c)) {
-          matchChip = job.country.toLowerCase().includes(c) || job.location.toLowerCase().includes(c);
-        } else if (c === 'it-software') {
-          matchChip =
-            (job.industry?.toLowerCase().includes('software') ||
-              job.industry?.toLowerCase().includes('it') ||
-              job.skills?.some((s) => /tech|soft|dev|code|cloud|data|agile|scrum/i.test(s))) ?? false;
-        } else if (c === 'finance') {
-          matchChip =
-            (job.industry?.toLowerCase().includes('finance') ||
-              job.industry?.toLowerCase().includes('banking') ||
-              job.skills?.some((s) => /finance|risk|audit|bank/i.test(s))) ?? false;
-        } else if (c === 'hr') {
-          matchChip =
-            (job.industry?.toLowerCase().includes('hr') ||
-              job.industry?.toLowerCase().includes('recruitment') ||
-              job.skills?.some((s) => /talent|hr|recruiting/i.test(s))) ?? false;
-        } else if (c === 'marketing') {
-          matchChip =
-            (job.industry?.toLowerCase().includes('marketing') ||
-              job.skills?.some((s) => /marketing|seo|growth|content/i.test(s))) ?? false;
-        }
-      }
+      // 4. Popular Chip & Category filter match
+      const matchChip = matchesPopularChip(job, activeChip);
+      const matchCat = matchesCategory(job, activeCategory);
 
-      return matchLoc && matchType && matchSearch && matchChip;
+      return matchLoc && matchType && matchSearch && matchChip && matchCat;
     });
 
     // Always sort latest first
     return [...filtered].sort((a, b) => (b.dateTimestamp || 0) - (a.dateTimestamp || 0));
-  }, [initialJobs, selectedLocation, selectedType, searchTerm, activeChip]);
+  }, [initialJobs, selectedLocation, selectedType, searchTerm, activeChip, activeCategory]);
 
   // Pagination calculation: 9 items per page
   const totalPages = Math.ceil(filteredJobs.length / ITEMS_PER_PAGE);
@@ -140,7 +102,7 @@ export function VacanciesClient({ initialJobs }: VacanciesClientProps) {
 
   const handlePageChange = (page: number) => {
     if (page < 1 || page > totalPages) return;
-    setCurrentPage(page);
+    setPagination({ filterKey, page });
     window.scrollTo({ top: 380, behavior: 'smooth' });
   };
 
@@ -196,22 +158,10 @@ export function VacanciesClient({ initialJobs }: VacanciesClientProps) {
             <aside>
               <JobFilters
                 selectedLocation={selectedLocation}
-                onLocationChange={(loc) => {
-                  setSelectedLocation(loc);
-                  handleSearch({ keyword: searchTerm, location: loc, jobType: selectedType });
-                }}
+                onLocationChange={(loc) => setFilters({ location: loc })}
                 selectedType={selectedType}
-                onTypeChange={(t) => {
-                  setSelectedType(t);
-                  handleSearch({ keyword: searchTerm, location: selectedLocation, jobType: t });
-                }}
-                onClear={() => {
-                  setSelectedLocation('');
-                  setSelectedType('');
-                  setSearchTerm('');
-                  setActiveChip('');
-                  router.replace('/vacancies', { scroll: false });
-                }}
+                onTypeChange={(t) => setFilters({ jobType: t })}
+                onClear={clearFilters}
               />
             </aside>
 
@@ -222,21 +172,16 @@ export function VacanciesClient({ initialJobs }: VacanciesClientProps) {
                   {filteredJobs.length > 0 ? (
                     <>
                       Showing {startIndex + 1}–{Math.min(startIndex + ITEMS_PER_PAGE, filteredJobs.length)} of {filteredJobs.length} active vacancies
+                      {activeCategoryLabel ? ` in ${activeCategoryLabel}` : ''}
                     </>
                   ) : (
-                    'No active vacancies found'
+                    `No active vacancies found${activeCategoryLabel ? ` in ${activeCategoryLabel}` : ''}`
                   )}
                 </span>
-                {(searchTerm || selectedLocation || selectedType || activeChip) && (
+                {(searchTerm || selectedLocation || selectedType || activeChip || activeCategory) && (
                   <button
                     type="button"
-                    onClick={() => {
-                      setSelectedLocation('');
-                      setSelectedType('');
-                      setSearchTerm('');
-                      setActiveChip('');
-                      router.replace('/vacancies', { scroll: false });
-                    }}
+                    onClick={clearFilters}
                     className={styles.clearBtn}
                   >
                     Clear all filters

@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import Image from 'next/image';
 import { mainNavigation } from '@/data/navigation';
 import { useJobAlertModal } from '@/context/JobAlertModalContext';
+import { useVacancyFilters } from '@/context/VacancyFilterContext';
 import styles from './MobileMenu.module.css';
 
 interface MobileMenuProps {
@@ -17,6 +18,7 @@ interface MobileMenuProps {
 export function MobileMenu({ isOpen, onClose, vacanciesCount }: MobileMenuProps) {
   const pathname = usePathname();
   const { openJobAlertModal } = useJobAlertModal();
+  const { clearFilters } = useVacancyFilters();
 
   useEffect(() => {
     if (isOpen) {
@@ -70,6 +72,9 @@ export function MobileMenu({ isOpen, onClose, vacanciesCount }: MobileMenuProps)
                         onClose();
                         openJobAlertModal();
                       } else {
+                        if (isVacancies) {
+                          clearFilters();
+                        }
                         onClose();
                       }
                     }}

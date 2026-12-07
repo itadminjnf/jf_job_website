@@ -5,11 +5,13 @@ import Link from 'next/link';
 import { Container } from '@/components/common/Container';
 import { SectionTitle } from '@/components/common/SectionTitle';
 import { categoryTabs, categoriesByTab } from '@/data/industries';
+import { useVacancyFilters } from '@/context/VacancyFilterContext';
 import { CategoryTab } from '@/types/common';
 import styles from './JobCategories.module.css';
 
 export function JobCategories() {
   const [activeTab, setActiveTab] = useState<CategoryTab>('By Industry');
+  const { setFilters } = useVacancyFilters();
 
   const renderIcon = (iconName: string) => {
     switch (iconName) {
@@ -116,7 +118,8 @@ export function JobCategories() {
           {categories.map((cat) => (
             <Link
               key={cat.id}
-              href={`/vacancies?category=${cat.id}`}
+              href="/vacancies"
+              onClick={() => setFilters({ category: cat.id }, { replace: true })}
               className={styles.card}
             >
               <div className={styles.iconBox} aria-hidden="true">

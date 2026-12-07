@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Container } from '@/components/common/Container';
+import { useVacancyFilters } from '@/context/VacancyFilterContext';
 import styles from './JobSearch.module.css';
 
 interface JobSearchProps {
@@ -21,6 +22,7 @@ export function JobSearch({
   targetPath = '/vacancies',
 }: JobSearchProps = {}) {
   const router = useRouter();
+  const { setFilters, clearFilters } = useVacancyFilters();
   const [keyword, setKeyword] = useState(initialKeyword);
   const [location, setLocation] = useState(initialLocation);
   const [jobType, setJobType] = useState(initialJobType);
@@ -65,13 +67,15 @@ export function JobSearch({
         jobType: jobType === 'All types' ? '' : jobType,
       });
     } else {
-      const params = new URLSearchParams();
-      if (keyword.trim()) params.set('q', keyword.trim());
-      if (location.trim()) params.set('location', location.trim());
-      if (jobType && jobType !== 'All types') params.set('type', jobType);
-
-      const queryStr = params.toString();
-      router.push(`/vacancies${queryStr ? `?${queryStr}` : ''}`);
+      setFilters(
+        {
+          keyword: keyword.trim(),
+          location: location.trim(),
+          jobType: jobType === 'All types' ? '' : jobType,
+        },
+        { replace: true }
+      );
+      router.push(targetPath);
     }
   };
 
@@ -82,6 +86,7 @@ export function JobSearch({
     if (onSearch) {
       onSearch({ keyword: '', location: '', jobType: '' });
     } else {
+      clearFilters();
       router.push(targetPath);
     }
   };
