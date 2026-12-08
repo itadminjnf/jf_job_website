@@ -20,11 +20,26 @@ const nextConfig: NextConfig = {
     },
   },
   async redirects() {
-    return SITEMAP_ALIASES.map((source) => ({
+    const sitemapRedirects = SITEMAP_ALIASES.map((source) => ({
       source,
       destination: "/sitemap.xml",
       permanent: true,
     }));
+
+    const legacyPortalRedirects = [
+      {
+        source: "/vacancy/:path*",
+        destination: "/vacancies",
+        permanent: true,
+      },
+      {
+        source: "/assignment/:path*",
+        destination: "/vacancies",
+        permanent: true,
+      },
+    ];
+
+    return [...sitemapRedirects, ...legacyPortalRedirects];
   },
 };
 

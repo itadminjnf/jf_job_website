@@ -10,7 +10,6 @@ import { OpenApplicationModal } from '@/components/forms/OpenApplicationModal'
 
 const opportunities = [
   { name: 'Vacancies', href: '/vacancies' },
-  { name: 'Job Alert', href: '/job-alert' },
 ]
 const company = [
   { name: 'About Jackson & Frank', href: 'https://www.jacksonandfrank.com/about-us' },
@@ -61,11 +60,8 @@ export default function Footer() {
                 <Link
                   key={link.name}
                   href={link.href}
-                  onClick={(e) => {
-                    if (link.href === '/job-alert') {
-                      e.preventDefault();
-                      openJobAlertModal();
-                    } else if (link.href === '/vacancies') {
+                  onClick={() => {
+                    if (link.href === '/vacancies') {
                       clearFilters();
                     }
                   }}
@@ -73,6 +69,9 @@ export default function Footer() {
                   {link.name}
                 </Link>
               ))}
+              <button type="button" onClick={openJobAlertModal}>
+                Job Alert
+              </button>
             </div>
 
             <div className={styles.flCol}>

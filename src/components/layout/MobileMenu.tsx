@@ -56,34 +56,41 @@ export function MobileMenu({ isOpen, onClose, vacanciesCount }: MobileMenuProps)
         <nav>
           <ul className={styles.navList}>
             {mainNavigation.map((item) => {
-              const isJobAlert = item.href === '/job-alert';
+              const isJobAlert = item.href === '#job-alert' || item.href === '/job-alert';
               const isVacancies = item.href === '/vacancies';
               const isActive = pathname === item.href;
               return (
                 <li key={item.name}>
-                  <Link
-                    href={item.href}
-                    target={item.href.startsWith('http') ? '_blank' : undefined}
-                    rel={item.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-                    className={`${styles.navLink} ${isActive ? styles.navLinkActive : ''}`}
-                    onClick={(e) => {
-                      if (isJobAlert) {
-                        e.preventDefault();
+                  {isJobAlert ? (
+                    <button
+                      type="button"
+                      className={styles.navLink}
+                      onClick={() => {
                         onClose();
                         openJobAlertModal();
-                      } else {
+                      }}
+                    >
+                      <span>{item.name}</span>
+                    </button>
+                  ) : (
+                    <Link
+                      href={item.href}
+                      target={item.href.startsWith('http') ? '_blank' : undefined}
+                      rel={item.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                      className={`${styles.navLink} ${isActive ? styles.navLinkActive : ''}`}
+                      onClick={() => {
                         if (isVacancies) {
                           clearFilters();
                         }
                         onClose();
-                      }
-                    }}
-                  >
-                    <span>{item.name}</span>
-                    {isVacancies && typeof vacanciesCount === 'number' && vacanciesCount > 0 && (
-                      <span className={styles.navBadge}>{vacanciesCount}</span>
-                    )}
-                  </Link>
+                      }}
+                    >
+                      <span>{item.name}</span>
+                      {isVacancies && typeof vacanciesCount === 'number' && vacanciesCount > 0 && (
+                        <span className={styles.navBadge}>{vacanciesCount}</span>
+                      )}
+                    </Link>
+                  )}
                 </li>
               );
             })}
