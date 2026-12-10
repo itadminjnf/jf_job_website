@@ -40,7 +40,7 @@ export function JobCard({ job }: JobCardProps) {
             <span>{job.location}</span>
           </div>
 
-          <div className={styles.metaItem}>
+          <div className={styles.metaItem} style={{ width: '150px' }} >
             <Clock size={15} className={styles.metaIcon} />
             <span>{job.experience}</span>
           </div>
